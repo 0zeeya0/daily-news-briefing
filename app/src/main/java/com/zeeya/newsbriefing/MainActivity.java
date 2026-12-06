@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -261,7 +262,27 @@ public class MainActivity extends Activity {
     private void maybeAutoStart() {
         if (ttsReady && !chunks.isEmpty() && !autoStarted) {
             autoStarted = true;
-            startSpeaking();
+            playChimeThen(R.raw.chime_start, this::startSpeaking);
+        }
+    }
+
+    /** 효과음(rawId)을 재생한 뒤 next 를 실행한다. 재생에 실패하면 바로 next. */
+    private void playChimeThen(int rawId, Runnable next) {
+        try {
+            MediaPlayer mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(rawId);
+            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            afd.close();
+            mp.setOnCompletionListener(p -> { p.release(); main.postDelayed(next, 300); });
+            mp.setOnErrorListener((p, w, e) -> { p.release(); main.post(next); return true; });
+            mp.prepare();
+            mp.start();
+        } catch (Exception e) {
+            next.run();
         }
     }
 
@@ -293,7 +314,7 @@ public class MainActivity extends Activity {
             index = 0;
             playButton.setText("다시 듣기");
             setStatus("브리핑을 모두 읽었습니다.");
-            restoreVolume();
+            main.postDelayed(() -> playChimeThen(R.raw.chime_end, this::restoreVolume), 400);
         }
     }
 
