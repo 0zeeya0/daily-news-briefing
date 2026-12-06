@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -73,6 +75,7 @@ public class MainActivity extends Activity {
 
         rate = getSharedPreferences(PREFS, MODE_PRIVATE).getFloat(KEY_RATE, 1.0f);
         buildUi();
+        raiseVolume();
 
         tts = new TextToSpeech(this, code -> {
             if (code != TextToSpeech.SUCCESS) {
@@ -104,9 +107,54 @@ public class MainActivity extends Activity {
         loadBriefing();
     }
 
+    // ---------- 음량 ----------
+
+    private int savedVolume = -1;
+
+    /** 스피커로 나갈 때만 미디어 음량을 최대로. 이어폰·블루투스 연결 시에는 청력 보호를 위해 그대로 둔다. */
+    private void raiseVolume() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null || headphonesConnected(am)) return;
+        try {
+            if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            am.setStreamVolume(AudioManager.STREAM_MUSIC,
+                    am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
+        } catch (SecurityException ignored) {
+            // 방해 금지 모드 등으로 막히면 현재 음량 유지
+        }
+    }
+
+    /** 브리핑이 끝나거나 앱을 닫으면 원래 음량으로 되돌린다. */
+    private void restoreVolume() {
+        if (savedVolume < 0) return;
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        try {
+            if (am != null) am.setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0);
+        } catch (SecurityException ignored) { }
+        savedVolume = -1;
+    }
+
+    private static boolean headphonesConnected(AudioManager am) {
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            switch (d.getType()) {
+                case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+                case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+                case AudioDeviceInfo.TYPE_BLUETOOTH_SCO:
+                case AudioDeviceInfo.TYPE_USB_HEADSET:
+                    return true;
+                default:
+                    if (android.os.Build.VERSION.SDK_INT >= 31
+                            && d.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        raiseVolume();
         // 루틴이 이미 떠 있는 앱을 다시 열면 새 원고를 받아 처음부터 재생
         stopSpeaking();
         autoStarted = false;
@@ -115,6 +163,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        restoreVolume();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
@@ -244,6 +293,7 @@ public class MainActivity extends Activity {
             index = 0;
             playButton.setText("다시 듣기");
             setStatus("브리핑을 모두 읽었습니다.");
+            restoreVolume();
         }
     }
 
