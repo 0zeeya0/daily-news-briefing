@@ -6,7 +6,7 @@
 
 | 시각 | 무엇이 | 하는 일 |
 |---|---|---|
-| 05:31 | Claude 예약 작업 | 전일 06:00 ~ 당일 05:30 뉴스를 교차검증해 약 30분 분량 원고 작성 → `briefings/latest.txt`, `briefings/YYYY-MM-DD.txt` 로 push |
+| 04:01 | Claude 예약 작업 | 전일 04:01 ~ 당일 04:00 뉴스를 출처 3곳 이상으로 교차검증해 약 30분 분량 원고 작성 → `briefings/latest.txt`, `briefings/YYYY-MM-DD.txt` 로 push |
 | 06:00 | 갤럭시 모드 및 루틴 | `뉴스 브리핑` 앱 열기 |
 | 06:00~ | 뉴스 브리핑 앱 | 원고를 내려받아 폰 내장 TTS(한국어)로 낭독 |
 
