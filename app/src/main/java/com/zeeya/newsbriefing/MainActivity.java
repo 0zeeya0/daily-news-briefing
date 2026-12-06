@@ -112,14 +112,17 @@ public class MainActivity extends Activity {
 
     private int savedVolume = -1;
 
-    /** 스피커로 나갈 때만 미디어 음량을 최대로. 이어폰·블루투스 연결 시에는 청력 보호를 위해 그대로 둔다. */
+    /** 앱 시작 시 미디어 음량 비율 (0.5 = 50%) */
+    private static final float VOLUME_RATIO = 0.5f;
+
+    /** 스피커로 나갈 때만 미디어 음량을 VOLUME_RATIO 로 맞춘다. 이어폰·블루투스 연결 시에는 그대로 둔다. */
     private void raiseVolume() {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null || headphonesConnected(am)) return;
         try {
             if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
             am.setStreamVolume(AudioManager.STREAM_MUSIC,
-                    am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0);
+                    Math.round(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * VOLUME_RATIO), 0);
         } catch (SecurityException ignored) {
             // 방해 금지 모드 등으로 막히면 현재 음량 유지
         }
